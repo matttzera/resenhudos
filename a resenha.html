@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>RESENHUDOS - O Jogo</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+    body {
+      margin: 0;
+      height: 100vh;
+      background: linear-gradient(135deg, #111, #222);
+      color: #fff;
+      font-family: 'Press Start 2P', cursive;
+      cursor: none;
+      overflow: hidden;
+    }
+
+    /* Tela inicial */
+    .menu, .intro {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #222, #111);
+      z-index: 3000;
+    }
+
+    .menu h1 {
+      font-size: 28px;
+      color: #FFD700;
+      text-shadow: 3px 3px 0 #CE1126, -3px -3px 0 #00247D;
+      margin-bottom: 40px;
+      text-align: center;
+    }
+
+    .menu button {
+      background: #FFD700;
+      color: #111;
+      padding: 15px 30px;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .menu button:hover {
+      transform: scale(1.1);
+      background: #ffea5c;
+    }
+
+    /* Intro */
+    .intro {
+      display: none;
+      padding: 40px;
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #FFD700;
+    }
+    .intro p {
+      max-width: 600px;
+    }
+
+    /* Cursor */
+    .cursor {
+      position: fixed;
+      width: 60px;
+      height: 60px;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 1000;
+      display: none;
+    }
+
+    /* Bandeira */
+    .flag {
+      position: absolute;
+      width: 240px;
+      height: auto;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 500;
+      display: none;
+    }
+
+    /* Jumpscare */
+    .jumpscare {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: black;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 4000;
+    }
+    .jumpscare img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  </style>
+</head>
+<body>
+  <!-- Tela inicial -->
+  <div class="menu" id="menu">
+    <h1>RESENHUDOS<br>O JOGO</h1>
+    <button onclick="showIntro()">COMEÇAR</button>
+  </div>
+
+  <!-- Intro -->
+  <div class="intro" id="intro">
+    <p id="introText"></p>
+  </div>
+
+  <!-- Cursor -->
+  <img src="comida.jpg" class="cursor" id="cursor" />
+
+  <!-- Bandeira -->
+  <img src="bandeira.png" class="flag" id="flag" />
+
+  <!-- Jumpscare -->
+  <div class="jumpscare" id="jumpscare">
+    <img src="jumpscare.png" alt="Jumpscare">
+    <audio id="scream" src="scream.mp3"></audio>
+  </div>
+
+  <script>
+    const cursor = document.getElementById('cursor');
+    const flag = document.getElementById('flag');
+    const jumpscare = document.getElementById('jumpscare');
+    const scream = document.getElementById('scream');
+    const menu = document.getElementById('menu');
+    const intro = document.getElementById('intro');
+    const introText = document.getElementById('introText');
+    let gameStarted = false;
+
+    // Mostrar intro
+    function showIntro() {
+      menu.style.display = "none";
+      intro.style.display = "flex";
+
+      const story = "Era uma vez um menino chamado Mamaguevo...\n" +
+                    "Ele vivia em meio à necessidade, buscando comida pelas ruas...\n" +
+                    "Até que um dia, ele encontrou algo inesperado...";
+      typeWriter(story, () => {
+        setTimeout(startGame, 2000);
+      });
+    }
+
+    // Efeito de digitação
+    function typeWriter(text, callback) {
+      let i = 0;
+      introText.textContent = "";
+      const interval = setInterval(() => {
+        introText.textContent += text[i];
+        i++;
+        if (i >= text.length) {
+          clearInterval(interval);
+          if (callback) callback();
+        }
+      }, 50);
+    }
+
+    // Iniciar jogo
+    function startGame() {
+      intro.style.display = "none";
+      cursor.style.display = "block";
+      flag.style.display = "block";
+      gameStarted = true;
+
+      // Jumpscare depois de 15s
+      setTimeout(() => {
+        jumpscare.style.display = "flex";
+        scream.play();
+      }, 15000);
+    }
+
+    // Movimento do cursor e bandeira
+    document.addEventListener('mousemove', e => {
+      if (!gameStarted) return;
+
+      cursor.style.left = e.pageX + 'px';
+      cursor.style.top = e.pageY + 'px';
+
+      // posição da bandeira
+      const flagRect = flag.getBoundingClientRect();
+      const flagX = flagRect.left + flagRect.width / 2;
+      const flagY = flagRect.top + flagRect.height / 2;
+
+      const dx = flagX - e.pageX;
+      const dy = flagY - e.pageY;
+      const distance = Math.sqrt(dx*dx + dy*dy);
+
+      if (distance < 150) {
+        const angle = Math.atan2(dy, dx);
+        const moveX = Math.cos(angle) * 40;
+        const moveY = Math.sin(angle) * 40;
+
+        let newLeft = flag.offsetLeft + moveX;
+        let newTop = flag.offsetTop + moveY;
+
+        // Wrap-around garantido
+        if (newLeft + flagRect.width < 0) newLeft = window.innerWidth;
+        if (newLeft > window.innerWidth) newLeft = -flagRect.width;
+        if (newTop + flagRect.height < 0) newTop = window.innerHeight;
+        if (newTop > window.innerHeight) newTop = -flagRect.height;
+
+        flag.style.left = newLeft + 'px';
+        flag.style.top = newTop + 'px';
+        flag.style.transform = "translate(0,0)";
+      }
+    });
+  </script>
+</body>
+</html>
